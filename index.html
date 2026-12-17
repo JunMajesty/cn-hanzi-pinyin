@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>汉字拼音检索 · 六十四卦基本字</title>
+  <meta name="description" content="常用汉字拼音与释义检索，支持首字母模糊查找与声调筛选。">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6f8;color:#22272e}
+    header{background:linear-gradient(160deg,#1f3a5f,#2d5a8a);color:#fff;padding:52px 22px 44px;text-align:center}
+    header h1{margin:0 0 10px;font-size:36px;letter-spacing:5px}
+    header p{margin:0 auto;max-width:620px;line-height:1.9;color:#cfe0f2;font-size:15px}
+    .wrap{max-width:940px;margin:-24px auto 0;padding:24px 22px 70px}
+    .search{background:#fff;border:1px solid #dbe3ec;border-radius:12px;padding:24px;box-shadow:0 8px 22px rgba(30,60,100,.08)}
+    .field{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+    .field input{flex:1;min-width:200px;padding:11px 14px;border:1px solid #cfd9e5;border-radius:8px;font-size:15px}
+    .field input:focus{outline:none;border-color:#2d5a8a}
+    .field select{padding:11px 12px;border:1px solid #cfd9e5;border-radius:8px;font-size:14px;background:#fff}
+    .field button{padding:11px 22px;background:#2d5a8a;color:#fff;border:0;border-radius:8px;font-size:15px;cursor:pointer}
+    .field button:hover{background:#1f3a5f}
+    .hintbar{font-size:12.5px;color:#7b8794}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-top:22px}
+    .card{background:#fff;border:1px solid #dbe3ec;border-radius:10px;padding:18px;transition:.2s}
+    .card:hover{border-color:#2d5a8a;box-shadow:0 6px 16px rgba(30,60,100,.09);transform:translateY(-2px)}
+    .card .py{font-size:13px;color:#2d5a8a;font-family:ui-monospace,Menlo,monospace}
+    .card .hz{font-size:42px;line-height:1.25;color:#1f2933;margin:4px 0}
+    .card .mean{font-size:13px;color:#5b6672;line-height:1.8}
+    .empty{text-align:center;color:#8a94a0;padding:40px 0;font-size:15px}
+    .tonebox{margin-top:34px;background:#fff;border:1px solid #dbe3ec;border-radius:12px;padding:22px}
+    .tonebox h3{margin:0 0 14px;font-size:17px;color:#1f3a5f}
+    .tone-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+    .tone{background:#f4f7fa;border-radius:8px;padding:10px 12px;font-size:13px;color:#4a5560}
+    .tone b{font-size:20px;color:#2d5a8a;margin-right:8px}
+    footer{max-width:940px;margin:0 auto;padding:0 22px 50px;font-size:12.5px;color:#8a94a0;line-height:1.9}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>汉字拼音检索</h1>
+    <p>输入汉字看释义与拼音，输入拼音首字母（如 shan）反查汉字。声调符号为标准汉语拼音方案写法，可直接复制使用。</p>
+  </header>
+
+  <div class="wrap">
+    <div class="search">
+      <div class="field">
+        <input type="text" id="q" placeholder="输入汉字或拼音，如 山 / shan / shān" oninput="run()">
+        <select id="tone" onchange="run()">
+          <option value="">不限声调</option>
+          <option value="1">第一声</option>
+          <option value="2">第二声</option>
+          <option value="3">第三声</option>
+          <option value="4">第四声</option>
+          <option value="0">轻声</option>
+        </select>
+        <button onclick="run()">检索</button>
+      </div>
+      <div class="hintbar" id="cnt">—</div>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="tonebox">
+      <h3>声调符号对照</h3>
+      <div class="tone-grid" id="tones"></div>
+    </div>
+  </div>
+
+  <footer>
+    释义参考《现代汉语词典》通行释义编写，收录字以自然山水、常见器物与文化意象为主，便于初学阶段建立形音义联系。
+  </footer>
+
+  <script>
+    const DATA = [["天", "tiān", "tiān", 1, "人头顶的空间；一昼夜；自然界的季节时令"], ["地", "dì", "dì", 1, "地面；地域；土地；地质学上指地壳"], ["人", "rén", "rén", 1, "人类；人們；指某类人或某人在社会上的角色"], ["山", "shān", "shān", 1, "地面上由土石构成的高耸部分；山脉"], ["水", "shuǐ", "shuǐ", 1, "无色无味的液体；河流；液态物质"], ["日", "rì", "rì", 1, "太阳；一昼夜；旧时指计时单位"], ["月", "yuè", "yuè", 1, "月亮；按月计的计时单位；肉质器官"], ["火", "huǒ", "huǒ", 1, "物体燃烧时发出的光和热；火灾；怒火"], ["木", "mù", "mù", 1, "树木；木材；未经加工的树材"], ["金", "jīn", "jīn", 1, "金属总称；黄金；货币；兵器"], ["土", "tǔ", "tǔ", 1, "泥土；陆地；民间；不通晓的"], ["风", "fēng", "fēng", 1, "流动的空气；风尚；传闻"], ["雨", "yǔ", "yǔ", 1, "从云层降落的液态水滴；降雨"], ["云", "yún", "yún", 1, "悬浮于空中的水汽团；说；比喻"], ["花", "huā", "huā", 1, "植物的繁殖器官；供观赏的花朵"], ["鸟", "niǎo", "niǎo", 1, "脊椎动物中的飞行类；古代指酒"], ["鱼", "yú", "yú", 1, "水生脊椎动物；钓鱼"], ["春", "chūn", "chūn", 1, "一年的第一个季节；情欲；"], ["夏", "xià", "xià", 1, "一年中最热的季节；华夏的别称"], ["秋", "qiū", "qiū", 1, "成熟和收获的季节；庄稼成熟的颜色"], ["冬", "dōng", "dōng", 1, "一年中最冷的季节；"], ["江", "jiāng", "jiāng", 1, "大河；长江的专称"], ["河", "hé", "hé", 1, "天然的或人工的大水道；银河"], ["海", "hǎi", "hǎi", 1, "大洋靠近陆地的部分；海里；数量极大"], ["湖", "hú", "hú", 1, "陆地周围大片积水的水体；湖水的总称"], ["岭", "lǐng", "lǐng", 1, "山道；山岭；山脉"], ["峰", "fēng", "fēng", 1, "山的顶端；高出其他部分的形状"], ["溪", "xī", "xī", 1, "山间流水的较小河道"], ["泉", "quán", "quán", 1, "地下涌出的水；泉源"], ["石", "shí", "shí", 1, "岩石；石料；像石制的"], ["竹", "zhú", "zhú", 1, "多年生禾本科植物；竹简"], ["松", "sōng", "sōng", 1, "一种常绿乔木；松树"], ["桂", "guì", "guì", 1, "桂花树；桂树；月桂"], ["梅", "méi", "méi", 1, "一种蔷薇科乔木；梅花"], ["兰", "lán", "lán", 1, "一种多年生草本植物；兰花"], ["菊", "jú", "jú", 1, "一种多年生草本花卉；菊花"], ["莲", "lián", "lián", 1, "一种水生草本植物；莲蓬"], ["荷", "hé", "hé", 1, "莲；荷叶；荷包"], ["茶", "chá", "chá", 1, "茶树；茶叶泡制的饮料"], ["书", "shū", "shū", 1, "著作；书写；书信"], ["诗", "shī", "shī", 1, "有节奏韵律的文学体裁"], ["画", "huà", "huà", 1, "绘画；图画；划线"], ["琴", "qín", "qín", 1, "一种弹拨乐器；"], ["棋", "qí", "qí", 1, "一种棋类游戏；下棋"], ["酒", "jiǔ", "jiǔ", 1, "含酒精的饮料；古代指酒器"], ["香", "xiāng", "xiāng", 1, "气味芬芳；焚香；食物的香味"], ["光", "guāng", "guāng", 1, "光線；光亮；恩惠"], ["影", "yǐng", "yǐng", 1, "物体遮光形成的暗像；影子；影片"], ["声", "shēng", "shēng", 1, "声音；名声；声量"], ["色", "sè", "sè", 1, "颜色；脸色；情欲；种类"], ["青", "qīng", "qīng", 1, "蓝色或绿色；黑发；青年"], ["白", "bái", "bái", 1, "像雪和霜的颜色；清白；徒然"], ["红", "hóng", "hóng", 1, "像血或石榴的颜色；红色"], ["黄", "huáng", "huáng", 1, "像油菜花或雄鸡的颜色"], ["绿", "lǜ", "lǜ", 1, "草的绿色；绿色"], ["青", "qīng", "qīng", 1, "石青与石绿之间的色"]];
+    const TONES = [["ā", "第一声（阴平）"], ["á", "第二声（阳平）"], ["ǎ", "第三声（上声）"], ["à", "第四声（去声）"], ["ē", "ē 第一声"], ["é", "é 第二声"], ["ě", "ě 第三声"], ["è", "è 第四声"], ["ī", "ī 第一声"], ["í", "í 第二声"], ["ǐ", "ǐ 第三声"], ["ì", "ì 第四声"], ["ō", "ō 第一声"], ["ó", "ó 第二声"], ["ǒ", "ǒ 第三声"], ["ò", "ò 第四声"], ["ū", "ū 第一声"], ["ú", "ú 第二声"], ["ǔ", "ǔ 第三声"], ["ù", "ù 第四声"], ["ǖ", "ǖ 第一声"], ["ǘ", "ǘ 第二声"], ["ǚ", "ǚ 第三声"], ["ǜ", "ǜ 第四声"]];
+
+    document.getElementById('tones').innerHTML = TONES.map(t =>
+      `<div class="tone"><b>${t[0]}</b>${t[1]}</div>`).join('');
+
+    // 去掉声调符号，得到无声调音节（用于首字母匹配）
+    function plain(p) {
+      return p.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+              .replace(/[ü]/g, 'v');
+    }
+    function toneOf(p) {
+      const map = {a:'āáǎà', e:'ēéěè', i:'īíǐì', o:'ōóǒò', u:'ūúǔù', 'ü':'ǖǘǚǜ'};
+      for (const c of p) {
+        for (const k in map) {
+          const idx = map[k].indexOf(c);
+          if (idx >= 0) return String(idx + 1);
+        }
+      }
+      return '0';
+    }
+    function run() {
+      const q = document.getElementById('q').value.trim();
+      const tone = document.getElementById('tone').value;
+      const grid = document.getElementById('grid');
+      const cnt = document.getElementById('cnt');
+      let list = DATA;
+      if (q) {
+        const qp = plain(q).toLowerCase();
+        list = DATA.filter(c => {
+          const p = plain(c[1]).toLowerCase();
+          const match = c[0] === q || p === qp || p.startsWith(qp) || c[0].indexOf(q) === 0;
+          if (!match) return false;
+          if (tone && toneOf(c[1]) !== tone) return false;
+          return true;
+        });
+      }
+      if (tone && !q) list = DATA.filter(c => toneOf(c[1]) === tone);
+      cnt.textContent = '共 ' + list.length + ' 个字' + (q ? '，关键词：' + q : '');
+      if (!list.length) { grid.innerHTML = '<div class="empty">没有匹配的字，换个关键词试试</div>'; return; }
+      grid.innerHTML = list.map(c =>
+        `<div class="card"><div class="py">${c[1]}</div><div class="hz">${c[0]}</div><div class="mean">${c[4]}</div></div>`
+      ).join('');
+    }
+    run();
+  </script>
+</body>
+</html>
